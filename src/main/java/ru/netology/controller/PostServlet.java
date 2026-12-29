@@ -8,6 +8,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import ru.netology.config.JavaConfig;
 import ru.netology.exception.NotFoundException;
 
 @WebServlet("/api/posts/*")
@@ -19,7 +20,7 @@ public class PostServlet extends HttpServlet {
 
     @Override
     public void init() {
-        context = new AnnotationConfigApplicationContext("ru.netology");
+        context = new AnnotationConfigApplicationContext(JavaConfig.class);
         controller = context.getBean(PostController.class);
     }
 
