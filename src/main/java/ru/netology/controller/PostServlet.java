@@ -1,32 +1,38 @@
 package ru.netology.controller;
 
 import java.io.IOException;
-import java.util.Optional;
 
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-import ru.netology.model.Post;
-import ru.netology.repository.PostRepository;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import ru.netology.exception.NotFoundException;
 
 @WebServlet("/api/posts/*")
 public class PostServlet extends HttpServlet {
-    private static final String JSON_CONTENT_TYPE = "application/json;charset=UTF-8";
     private static final String POST_NOT_FOUND = "Post is not found";
     private static final String INVALID_ID = "Post id must be a positive integer";
-    private static final Gson GSON = new Gson();
-    private final PostRepository repository = new PostRepository();
+    private AnnotationConfigApplicationContext context;
+    private PostController controller;
+
+    @Override
+    public void init() {
+        context = new AnnotationConfigApplicationContext("ru.netology");
+        controller = context.getBean(PostController.class);
+    }
+
+    @Override
+    public void destroy() {
+        context.close();
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String path = request.getPathInfo();
-        prepareJsonResponse(response);
         if (path == null || path.equals("/")) {
-            GSON.toJson(repository.all(), response.getWriter());
+            controller.all(response);
             return;
         }
 
@@ -35,12 +41,11 @@ public class PostServlet extends HttpServlet {
             return;
         }
 
-        Optional<Post> post = repository.getById(id);
-        if (post.isEmpty()) {
+        try {
+            controller.getById(id, response);
+        } catch (NotFoundException e) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, POST_NOT_FOUND);
-            return;
         }
-        GSON.toJson(post.get(), response.getWriter());
     }
 
     @Override
@@ -55,29 +60,11 @@ public class PostServlet extends HttpServlet {
 
     private void savePost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setCharacterEncoding("UTF-8");
-        prepareJsonResponse(response);
-        Post post;
         try {
-            post = GSON.fromJson(request.getReader(), Post.class);
-        } catch (JsonParseException e) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid JSON body");
-            return;
-        }
-        if (post == null) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Post body is required");
-            return;
-        }
-
-        boolean creating = post.getId() == 0;
-        Post savedPost;
-        try {
-            savedPost = repository.save(post);
+            controller.save(request.getReader(), response);
         } catch (IllegalArgumentException e) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, e.getMessage());
-            return;
         }
-        response.setStatus(creating ? HttpServletResponse.SC_CREATED : HttpServletResponse.SC_OK);
-        GSON.toJson(savedPost, response.getWriter());
     }
 
     @Override
@@ -88,10 +75,9 @@ public class PostServlet extends HttpServlet {
             return;
         }
 
-        boolean deleteStatus = repository.removeById(id);
-        if (deleteStatus) {
-            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
-        } else {
+        try {
+            controller.removeById(id, response);
+        } catch (NotFoundException e) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, POST_NOT_FOUND);
         }
     }
@@ -117,8 +103,4 @@ public class PostServlet extends HttpServlet {
         }
     }
 
-    private void prepareJsonResponse(HttpServletResponse response) {
-        response.setCharacterEncoding("UTF-8");
-        response.setContentType(JSON_CONTENT_TYPE);
-    }
 }
