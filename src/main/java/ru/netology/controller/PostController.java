@@ -30,8 +30,9 @@ public class PostController {
         catch (JsonParseException e) { response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid JSON body"); return; }
         if (post == null) { response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Post body is required"); return; }
         boolean creating = post.getId() == 0;
+        Post saved = service.save(post);
         response.setStatus(creating ? HttpServletResponse.SC_CREATED : HttpServletResponse.SC_OK);
-        GSON.toJson(service.save(post), response.getWriter());
+        GSON.toJson(saved, response.getWriter());
     }
     public void removeById(long id, HttpServletResponse response) {
         service.removeById(id); response.setStatus(HttpServletResponse.SC_NO_CONTENT);
