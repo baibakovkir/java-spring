@@ -24,7 +24,7 @@ public class PostServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String path = request.getPathInfo();
-        response.setContentType(JSON_CONTENT_TYPE);
+        prepareJsonResponse(response);
         if (path == null || path.equals("/")) {
             GSON.toJson(repository.all(), response.getWriter());
             return;
@@ -54,7 +54,8 @@ public class PostServlet extends HttpServlet {
     }
 
     private void savePost(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        response.setContentType(JSON_CONTENT_TYPE);
+        request.setCharacterEncoding("UTF-8");
+        prepareJsonResponse(response);
         Post post;
         try {
             post = GSON.fromJson(request.getReader(), Post.class);
@@ -114,5 +115,10 @@ public class PostServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, INVALID_ID);
             return null;
         }
+    }
+
+    private void prepareJsonResponse(HttpServletResponse response) {
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType(JSON_CONTENT_TYPE);
     }
 }
